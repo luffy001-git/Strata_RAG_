@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkEmbeddingCompatibility, createEmbeddingLock } from './dimensionLock';
-import { normalizeModelCatalogResponse, testRouterConnection } from './openaiCompatibleClient';
+import {
+  embedOpenAiTexts,
+  normalizeModelCatalogResponse,
+  testRouterConnection,
+} from './openaiCompatibleClient';
 import { BUILTIN_PROVIDER_PRESETS } from './presets';
 import { consumeOpenAiSseStream, parseOpenAiSseFrame } from './sseParser';
 import {
@@ -201,3 +205,28 @@ test('testRouterConnection captures HTTP statuses, latency, model count, and X-R
     globalThis.fetch = originalFetch;
   }
 });
+
+test('embedOpenAiTexts surfaces actionable HTML diagnostic instead of Unexpected token <', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () =>
+      new Response('<!doctype html><html><body>Router Dashboard</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      })) as typeof fetch;
+
+    await assert.rejects(
+      () =>
+        embedOpenAiTexts(
+          BUILTIN_PROVIDER_PRESETS.freellmapi_local,
+          undefined,
+          'text-embedding-3-small',
+          ['hello world']
+        ),
+      /returned an HTML page.*Google Gemini Native/i
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

@@ -9,7 +9,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { SAMPLE_TECHNICAL_SPEC } from '../../core/ingestion/parser';
+import { SAMPLE_TECHNICAL_SPEC, SUPPORTED_FORMAT_SUMMARY } from '../../core/ingestion/parser';
 import { ingestDocumentPipeline, reindexDocumentPipeline } from '../../core/ingestion/pipeline';
 import type {
   Chunk,
@@ -18,6 +18,8 @@ import type {
   IngestionProgressEvent,
 } from '../../domain/schemas';
 import type { IRagRepository } from '../../infrastructure/db/repository';
+import { GEMINI_NATIVE_MODELS, GEMINI_NATIVE_PROFILE_ID } from '../../infrastructure/llm/presets';
+import { loadRouterConfig, saveRouterConfig } from '../../infrastructure/llm/routerService';
 
 interface CorpusInspectorProps {
   repository: IRagRepository;
@@ -238,8 +240,7 @@ export function CorpusInspector({
                 Document Ingestion Pipeline
               </h2>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                Drop real <span className="font-mono">.pdf</span>, <span className="font-mono">.md</span>, or{' '}
-                <span className="font-mono">.txt</span> files. SHA-256 content hashing enforces idempotent deduplication before Gemini embedding.
+                Drop or select {SUPPORTED_FORMAT_SUMMARY}. SHA-256 content hashing enforces idempotent deduplication before embedding.
               </p>
             </div>
 
@@ -247,7 +248,6 @@ export function CorpusInspector({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain"
                 multiple
                 className="hidden"
                 onChange={(e) => {
@@ -263,7 +263,7 @@ export function CorpusInspector({
                 className="inline-flex items-center gap-2 bg-zinc-900 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-zinc-800 disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Select PDF / MD / TXT
+                Upload Documents
               </button>
               <button
                 type="button"
@@ -411,10 +411,35 @@ export function CorpusInspector({
         {ingestError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 border border-red-500/40 bg-red-500/5 px-4 py-3 text-xs text-red-700 dark:text-red-300"
+            className="flex flex-wrap items-start justify-between gap-3 border border-red-500/40 bg-red-500/5 px-4 py-3 text-xs text-red-700 dark:text-red-300"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
-            <span className="flex-1">{ingestError}</span>
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+              <span className="flex-1 break-words">{ingestError}</span>
+            </div>
+            {loadRouterConfig().routing.embedding.providerId !== GEMINI_NATIVE_PROFILE_ID && (
+              <button
+                type="button"
+                onClick={() => {
+                  const current = loadRouterConfig();
+                  saveRouterConfig({
+                    ...current,
+                    routing: {
+                      ...current.routing,
+                      embedding: {
+                        providerId: GEMINI_NATIVE_PROFILE_ID,
+                        modelId: GEMINI_NATIVE_MODELS.embedding,
+                      },
+                    },
+                  });
+                  setIngestError(null);
+                  setProgress(null);
+                }}
+                className="shrink-0 bg-zinc-900 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+              >
+                Switch Embeddings to Gemini Native
+              </button>
+            )}
           </div>
         )}
 

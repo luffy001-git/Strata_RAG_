@@ -532,7 +532,7 @@ export function EvalLab({
               <input
                 ref={jsonlInputRef}
                 type="file"
-                accept=".jsonl,.ndjson,.txt"
+                accept=".jsonl,.ndjson,.json,.txt"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];

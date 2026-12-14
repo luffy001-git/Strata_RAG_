@@ -54,6 +54,11 @@ const DeleteApiKeyResponseSchema = ApiKeyStatusSchema.extend({
   ok: z.literal(true),
 });
 
+function isHtmlResponseText(raw: string): boolean {
+  const head = raw.trimStart().slice(0, 120).toLowerCase();
+  return head.startsWith('<!doctype') || head.startsWith('<html');
+}
+
 export async function getApiKeyStatus(signal?: AbortSignal): Promise<ApiKeyStatus> {
   const response = await fetch('/api/gemini/key-status', {
     method: 'GET',
@@ -61,7 +66,20 @@ export async function getApiKeyStatus(signal?: AbortSignal): Promise<ApiKeyStatu
     credentials: 'same-origin',
     signal,
   });
-  const body = (await response.json()) as unknown;
+  const rawText = await response.text();
+  if (isHtmlResponseText(rawText)) {
+    throw new ApiRequestError(
+      'Backend API server is unavailable (received HTML instead of JSON from /api/gemini/key-status).',
+      response.status || 502,
+      false
+    );
+  }
+  let body: unknown = null;
+  try {
+    body = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    throw new ApiRequestError('Invalid JSON response from /api/gemini/key-status.', response.status || 502, false);
+  }
   if (!response.ok) {
     throw new ApiRequestError('Failed to check API key status.', response.status, false);
   }
@@ -230,24 +248,36 @@ async function postJson<T>(
       });
 
       const rawText = await response.text();
+      const htmlBody = isHtmlResponseText(rawText);
       let parsedBody: unknown = null;
-      try {
-        parsedBody = rawText ? JSON.parse(rawText) : null;
-      } catch {
-        parsedBody = { error: rawText || `HTTP ${response.status}` };
+      if (!htmlBody) {
+        try {
+          parsedBody = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          parsedBody = { error: rawText || `HTTP ${response.status}` };
+        }
       }
 
       if (!response.ok) {
-        const message =
-          typeof parsedBody === 'object' &&
-          parsedBody !== null &&
-          'error' in parsedBody &&
-          typeof (parsedBody as { error: unknown }).error === 'string'
+        const message = htmlBody
+          ? `Server proxy returned HTML error page (HTTP ${response.status}) for ${url}. Retry or check server logs.`
+          : typeof parsedBody === 'object' &&
+              parsedBody !== null &&
+              'error' in parsedBody &&
+              typeof (parsedBody as { error: unknown }).error === 'string'
             ? (parsedBody as { error: string }).error
             : `Request to ${url} failed with HTTP ${response.status}`;
 
         const retryable = response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504;
         throw new ApiRequestError(message, response.status, retryable);
+      }
+
+      if (htmlBody) {
+        throw new ApiRequestError(
+          `Expected JSON from ${url} but received an HTML page (HTTP ${response.status}). Ensure the backend API server is running.`,
+          502,
+          false
+        );
       }
 
       const validated = schema.safeParse(parsedBody);

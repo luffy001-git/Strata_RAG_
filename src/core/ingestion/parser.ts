@@ -1,93 +1,33 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import type { DocumentSourceType, ParsedPage } from '../../domain/schemas';
+import type { ParsedPage } from '../../domain/schemas';
+import {
+  detectSourceType,
+  extractHeadingsFromText,
+  parseNonPdfBuffer,
+  type ParseResult,
+} from './textExtractors';
+
+export {
+  detectSourceType,
+  extractTextFromCsv,
+  extractTextFromHtml,
+  extractTextFromJsonOrJsonl,
+  extractTextFromRtf,
+  parseDocxBuffer,
+  parseNonPdfBuffer,
+  parsePlainOrMarkdown,
+  SUPPORTED_FORMAT_SUMMARY,
+  type ParseResult,
+} from './textExtractors';
 
 // Configure local Vite-bundled PDF.js worker to guarantee zero CORS failures in browser/iframe environments.
 if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 }
 
-export interface ParseResult {
-  title: string;
-  sourceType: DocumentSourceType;
-  pages: ParsedPage[];
-}
-
 export interface PageParseCallback {
   (currentPage: number, totalPages: number): void;
-}
-
-function extractHeadingsFromText(text: string): string[] {
-  const headings: string[] = [];
-  const lines = text.split(/\r?\n/);
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const mdMatch = /^#{1,4}\s+(.+)$/.exec(line);
-    if (mdMatch?.[1]) {
-      headings.push(mdMatch[1].trim());
-      continue;
-    }
-    const numberedMatch = /^(\d+(?:\.\d+)*\.?\s+[A-Z][^\n]{2,80})$/.exec(line);
-    if (numberedMatch?.[1] && !line.endsWith('.')) {
-      headings.push(numberedMatch[1].trim());
-    }
-  }
-  return headings;
-}
-
-export function detectSourceType(fileName: string, mimeType?: string): DocumentSourceType {
-  const lower = fileName.toLowerCase();
-  if (lower.endsWith('.pdf') || mimeType === 'application/pdf') return 'pdf';
-  if (lower.endsWith('.md') || lower.endsWith('.markdown') || mimeType === 'text/markdown') {
-    return 'markdown';
-  }
-  return 'text';
-}
-
-export function parsePlainOrMarkdown(text: string, fileName: string, sourceType: 'markdown' | 'text'): ParseResult {
-  const normalized = text.replace(/\r\n/g, '\n').trim();
-  if (!normalized) {
-    throw new Error(`File "${fileName}" contains no readable text content.`);
-  }
-
-  // Split explicit page breaks (\f or --- page ---) or logical ~2800-char virtual pages for long MD/TXT files
-  const explicitPages = normalized.split(/\f|\n<!--\s*pagebreak\s*-->\n/i);
-  const rawSegments: string[] = [];
-
-  if (explicitPages.length > 1) {
-    for (const seg of explicitPages) {
-      if (seg.trim().length > 0) rawSegments.push(seg.trim());
-    }
-  } else if (normalized.length > 3200) {
-    // Partition long markdown/text documents on top-level headings or paragraph breaks into readable pages
-    const blocks = normalized.split(/\n(?=#{1,2}\s)/);
-    let current = '';
-    for (const block of blocks) {
-      if (current.length > 0 && current.length + block.length > 2800) {
-        rawSegments.push(current.trim());
-        current = block;
-      } else {
-        current = current ? `${current}\n\n${block}` : block;
-      }
-    }
-    if (current.trim().length > 0) {
-      rawSegments.push(current.trim());
-    }
-  } else {
-    rawSegments.push(normalized);
-  }
-
-  const pages: ParsedPage[] = rawSegments.map((pageText, idx) => ({
-    pageNumber: idx + 1,
-    text: pageText,
-    headings: extractHeadingsFromText(pageText),
-  }));
-
-  const firstHeading = pages[0]?.headings[0];
-  const title = firstHeading || fileName.replace(/\.(pdf|md|markdown|txt)$/i, '');
-
-  return { title, sourceType, pages };
 }
 
 interface PdfTextItemLike {
@@ -179,15 +119,23 @@ export async function parseDocumentFile(
   signal?: AbortSignal
 ): Promise<{ result: ParseResult; buffer: ArrayBuffer }> {
   const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
   const sourceType = detectSourceType(file.name, file.type);
 
-  if (sourceType === 'pdf') {
+  const isPdfMagic =
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d;
+
+  if (sourceType === 'pdf' || isPdfMagic) {
     const result = await parsePdfBuffer(buffer, file.name, onPageProgress, signal);
     return { result, buffer };
   }
 
-  const decoded = new TextDecoder('utf-8').decode(buffer);
-  const result = parsePlainOrMarkdown(decoded, file.name, sourceType);
+  const result = await parseNonPdfBuffer(buffer, file.name, file.type);
   onPageProgress?.(result.pages.length, result.pages.length);
   return { result, buffer };
 }

@@ -104,7 +104,42 @@ export function normalizeModelCatalogResponse(payload: unknown): ModelCatalogEnt
   return [autoEntry, ...others];
 }
 
+function looksLikeHtmlBody(rawText: string): boolean {
+  const head = rawText.trimStart().slice(0, 120).toLowerCase();
+  return head.startsWith('<!doctype') || head.startsWith('<html') || head.startsWith('<head') || head.startsWith('<body');
+}
+
+function formatHtmlResponseError(endpoint: string, status: number, stage: 'models' | 'chat' | 'embeddings'): string {
+  if (stage === 'embeddings') {
+    return `Gateway at ${endpoint} returned an HTML page (HTTP ${status}) instead of JSON embeddings. Many chat routers (including FreeLLMAPI) do not expose POST /v1/embeddings or returned a web UI fallback. Switch the Embedding Model role to "Google Gemini Native (gemini-embedding-2)" in Model Router while keeping your router for Answer Generation.`;
+  }
+  return `Gateway at ${endpoint} returned an HTML page (HTTP ${status}) instead of JSON for ${stage}. Verify that the Base URL points to an OpenAI-compatible API endpoint (e.g. http://localhost:3001/v1) and that /router-proxy is only enabled in local dev.`;
+}
+
+function parseGatewayJson<T>(
+  rawText: string,
+  endpoint: string,
+  status: number,
+  stage: 'models' | 'chat' | 'embeddings'
+): T {
+  if (looksLikeHtmlBody(rawText)) {
+    throw new ApiRequestError(formatHtmlResponseError(endpoint, status, stage), status || 502, false);
+  }
+  try {
+    return (rawText ? JSON.parse(rawText) : {}) as T;
+  } catch {
+    throw new ApiRequestError(
+      `Gateway at ${endpoint} returned invalid JSON (HTTP ${status}) during ${stage} stage.`,
+      status || 502,
+      false
+    );
+  }
+}
+
 function extractHttpErrorMessage(rawText: string, status: number): string {
+  if (looksLikeHtmlBody(rawText)) {
+    return `Upstream gateway returned an HTML page (HTTP ${status}) instead of a JSON API error.`;
+  }
   try {
     const parsed = JSON.parse(rawText) as {
       error?: string | { message?: string };
@@ -159,16 +194,7 @@ export async function fetchLiveModels(
   );
 
   const latencyMs = Math.max(1, Math.round(performance.now() - start));
-  let parsed: unknown = null;
-  try {
-    parsed = rawText ? JSON.parse(rawText) : {};
-  } catch {
-    throw new ApiRequestError(
-      `Gateway at ${endpoint} returned non-JSON body on /models.`,
-      response.status,
-      false
-    );
-  }
+  const parsed = parseGatewayJson<unknown>(rawText, endpoint, response.status, 'models');
 
   return {
     models: normalizeModelCatalogResponse(parsed),
@@ -264,6 +290,27 @@ export async function testRouterConnection(
             : res.status === 404
               ? 'Check that your gateway serves OpenAI-compatible endpoints at /v1/models.'
               : 'Inspect your router logs for upstream errors.',
+      };
+    }
+
+    if (looksLikeHtmlBody(text)) {
+      return {
+        ok: false,
+        checkedAt,
+        normalizedBaseUrl,
+        effectiveEndpoint: modelsUrl,
+        modelsHttpStatus,
+        chatHttpStatus: null,
+        modelsLatencyMs,
+        chatLatencyMs: null,
+        totalLatencyMs: Math.max(1, Math.round(performance.now() - totalStart)),
+        discoveredModelCount: 0,
+        routedVia,
+        resolvedModel: null,
+        errorMessage: formatHtmlResponseError(modelsUrl, res.status, 'models'),
+        diagnosticKind: 'not_found',
+        diagnosticAction:
+          'Ensure the Base URL points to an OpenAI-compatible API server (not a web dashboard), and disable Vite /router-proxy if running outside local dev.',
       };
     }
 
@@ -464,13 +511,25 @@ export async function streamOpenAiChatCompletion(
   const routedVia = response.headers.get('x-routed-via') ?? response.headers.get('X-Routed-Via');
   const contentType = response.headers.get('content-type') ?? '';
 
+  // Guard against HTML fallback pages returned with HTTP 200
+  if (contentType.includes('text/html')) {
+    const htmlBody = await response.text();
+    throw new ApiRequestError(
+      formatHtmlResponseError(endpoint, response.status, 'chat') +
+        (htmlBody ? '' : ''),
+      response.status || 502,
+      false
+    );
+  }
+
   // Graceful fallback if an upstream router ignores `stream: true` and returns JSON directly
   if (contentType.includes('application/json') || !response.body) {
-    const raw = await response.json() as {
+    const rawText = await response.text();
+    const raw = parseGatewayJson<{
       model?: string;
       choices?: Array<{ message?: { content?: string } }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };
-    };
+    }>(rawText, endpoint, response.status, 'chat');
     const content = raw.choices?.[0]?.message?.content ?? '';
     const elapsed = Math.max(1, Math.round(performance.now() - startTimeMs));
     if (content) callbacks.onToken(content, content);
@@ -563,11 +622,11 @@ export async function completeOpenAiJson<T>(
     { maxRetries: 4, baseDelayMs: 500, signal }
   );
 
-  const envelope = JSON.parse(rawBody) as {
+  const envelope = parseGatewayJson<{
     model?: string;
     choices?: Array<{ message?: { content?: string } }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
-  };
+  }>(rawBody, endpoint, 200, 'chat');
 
   const content = (envelope.choices?.[0]?.message?.content ?? '').trim();
   const stripped = content
@@ -664,10 +723,10 @@ export async function embedOpenAiTexts(
     { maxRetries: 4, baseDelayMs: 500, signal }
   );
 
-  const parsed = JSON.parse(rawBody) as {
+  const parsed = parseGatewayJson<{
     data?: Array<{ index?: number; embedding?: number[] }>;
     usage?: { total_tokens?: number; prompt_tokens?: number };
-  };
+  }>(rawBody, endpoint, 200, 'embeddings');
 
   if (!Array.isArray(parsed.data) || parsed.data.length !== texts.length) {
     throw new ApiRequestError(

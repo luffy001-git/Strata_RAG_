@@ -206,7 +206,7 @@ function verifyMutationOrigin(req: Request): boolean {
 async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '16mb' }));
 
   app.get('/api/health', (req: Request, res: Response) => {
     const hasServerDefault = Boolean(process.env.GEMINI_API_KEY?.trim());
@@ -587,6 +587,10 @@ async function bootstrap() {
       }
     });
 
+    app.use('/api', (_req: Request, res: Response) => {
+      res.status(404).json({ error: 'API endpoint not found.' });
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -594,6 +598,16 @@ async function bootstrap() {
     });
     app.use(vite.middlewares);
   } else {
+    app.use('/router-proxy', (_req: Request, res: Response) => {
+      res.status(502).json({
+        error:
+          'Local /router-proxy is only available when running locally via `npm run dev`. Use an HTTPS gateway URL or keep Embedding Model on Google Gemini Native.',
+      });
+    });
+    app.use('/api', (_req: Request, res: Response) => {
+      res.status(404).json({ error: 'API endpoint not found.' });
+    });
+
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req: Request, res: Response) => {
@@ -605,6 +619,27 @@ async function bootstrap() {
       }
     });
   }
+
+  // Ensure JSON/Express middleware errors (e.g. body size or malformed JSON) never return HTML <!DOCTYPE html>
+  app.use((err: unknown, req: Request, res: Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status =
+      typeof err === 'object' &&
+      err !== null &&
+      'status' in err &&
+      typeof (err as { status: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    const message = err instanceof Error ? err.message : 'Internal server error.';
+    if (req.path.startsWith('/api/') || req.path.startsWith('/router-proxy/')) {
+      res.status(status).json({ error: message });
+      return;
+    }
+    res.status(status).json({ error: message });
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Strata RAG Workbench listening on http://0.0.0.0:${PORT}`);
