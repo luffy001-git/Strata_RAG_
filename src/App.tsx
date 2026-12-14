@@ -61,9 +61,9 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    const saved = window.localStorage.getItem('strata_theme');
-    return saved ? saved === 'dark' : true;
+    if (typeof window === 'undefined') return false;
+    const saved = window.localStorage.getItem('strata_studio_theme');
+    return saved === 'dark';
   });
 
   const [strategy, setStrategy] = useState<StrategyConfig>(DEFAULT_STRATEGY_CONFIG);
@@ -110,10 +110,10 @@ export default function App() {
     const root = document.documentElement;
     if (darkMode) {
       root.classList.add('dark');
-      window.localStorage.setItem('strata_theme', 'dark');
+      window.localStorage.setItem('strata_studio_theme', 'dark');
     } else {
       root.classList.remove('dark');
-      window.localStorage.setItem('strata_theme', 'light');
+      window.localStorage.setItem('strata_studio_theme', 'light');
     }
   }, [darkMode]);
 
@@ -177,20 +177,20 @@ export default function App() {
       : `${activeGenProfile.name.split(' ')[0]} · ${routerConfig.routing.generation.modelId}`;
 
   return (
-    <div className="studio-canvas flex h-screen w-screen overflow-hidden text-[#18181B] dark:text-[#F4F4F6]">
-      {/* Desktop Left-Rail Navigation (Collapsible Frosted Glass) */}
+    <div className="studio-canvas flex h-screen w-screen overflow-hidden text-[#1C1917] dark:text-[#F4F4F6]">
+      {/* Desktop Left-Rail Navigation with Unbroken h-14 Header */}
       <aside
-        className={`glass-rail hidden shrink-0 flex-col border-r border-[#E6E4DD] transition-[width] duration-200 ease-out dark:border-white/[0.08] md:flex ${
-          navCollapsed ? 'w-[62px]' : 'w-[228px]'
+        className={`studio-rail hidden shrink-0 flex-col border-r border-[#E7E5E4] transition-[width] duration-200 ease-out dark:border-white/[0.08] md:flex ${
+          navCollapsed ? 'w-[64px]' : 'w-[228px]'
         }`}
       >
         <div
-          className={`flex h-13 items-center border-b border-[#E6E4DD] dark:border-white/[0.08] ${
+          className={`flex h-14 shrink-0 items-center border-b border-[#E7E5E4] dark:border-white/[0.08] ${
             navCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
           {!navCollapsed && (
-            <span className="font-display text-[15px] font-bold tracking-tight whitespace-nowrap text-zinc-950 dark:text-zinc-50">
+            <span className="font-display text-[15px] font-bold tracking-tight whitespace-nowrap text-[#1C1917] dark:text-zinc-50">
               Strata
             </span>
           )}
@@ -199,7 +199,7 @@ export default function App() {
             onClick={() => setNavCollapsed((c) => !c)}
             aria-label={navCollapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar'}
             title={navCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F4F2ED] hover:text-[#1C1917] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
           >
             {navCollapsed ? (
               <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -229,20 +229,20 @@ export default function App() {
                 onClick={() => setActiveWorkspace(item.id)}
                 aria-current={active ? 'page' : undefined}
                 title={navCollapsed ? item.label : undefined}
-                className={`group flex w-full cursor-pointer items-center rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-150 ${
-                  navCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+                className={`group flex h-9 w-full cursor-pointer items-center rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-150 ${
+                  navCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                 } ${
                   active
-                    ? 'border border-amber-500/35 bg-amber-500/12 text-amber-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] dark:border-amber-400/30 dark:bg-amber-500/14 dark:text-amber-300'
-                    : 'border border-transparent text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-zinc-100'
+                    ? 'border border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-200'
+                    : 'border border-transparent text-[#57534E] hover:bg-[#F4F2ED] hover:text-[#1C1917] dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-zinc-100'
                 }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-colors ${
                       active
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-zinc-500 group-hover:text-zinc-800 dark:text-zinc-500 dark:group-hover:text-zinc-200'
+                        ? 'text-[#6366F1] dark:text-indigo-300'
+                        : 'text-[#78716C] group-hover:text-[#1C1917] dark:text-zinc-500 dark:group-hover:text-zinc-200'
                     }`}
                     aria-hidden="true"
                   />
@@ -252,8 +252,8 @@ export default function App() {
                   <span
                     className={`font-mono text-[11px] tabular-nums ${
                       active
-                        ? 'text-amber-700 dark:text-amber-300'
-                        : 'text-zinc-400 dark:text-zinc-500'
+                        ? 'font-semibold text-[#4338CA] dark:text-indigo-200'
+                        : 'text-[#78716C] dark:text-zinc-500'
                     }`}
                   >
                     {countBadge}
@@ -264,16 +264,16 @@ export default function App() {
           })}
         </nav>
 
-        <div className="border-t border-[#E6E4DD] p-3.5 dark:border-white/[0.08]">
+        <div className="border-t border-[#E7E5E4] p-3.5 dark:border-white/[0.08]">
           {navCollapsed ? (
             <div
-              className="text-center font-mono text-[10px] tabular-nums text-zinc-500"
+              className="text-center font-mono text-[10px] tabular-nums text-[#57534E] dark:text-zinc-400"
               title={`${stats.documents} documents · ${stats.chunks} chunks`}
             >
               {stats.documents}d
             </div>
           ) : (
-            <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-[#57534E] dark:text-zinc-400">
               <span>{stats.documents} docs</span>
               <span aria-hidden="true">·</span>
               <span>{stats.chunks.toLocaleString()} chunks</span>
@@ -286,18 +286,18 @@ export default function App() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1C1917]/35 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-[#E6E4DD] bg-white dark:border-white/[0.08] dark:bg-[#121216]">
-            <div className="flex h-13 items-center justify-between border-b border-[#E6E4DD] px-4 dark:border-white/[0.08]">
+          <aside className="relative z-10 flex w-64 flex-col border-r border-[#E7E5E4] bg-white dark:border-white/[0.08] dark:bg-[#14141A]">
+            <div className="flex h-14 items-center justify-between border-b border-[#E7E5E4] px-4 dark:border-white/[0.08]">
               <span className="font-display text-[15px] font-bold tracking-tight">Strata</span>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#57534E] hover:bg-[#F4F2ED] hover:text-[#1C1917] dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -314,10 +314,10 @@ export default function App() {
                       setActiveWorkspace(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium ${
+                    className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-medium ${
                       active
-                        ? 'border border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300'
-                        : 'text-zinc-600 dark:text-zinc-400'
+                        ? 'border border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-200'
+                        : 'text-[#57534E] dark:text-zinc-400'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -330,81 +330,83 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Column: Top Bar + Active Workspace */}
+      {/* Main Column: Unbroken h-14 Top Bar + Active Workspace */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="glass-rail flex h-13 shrink-0 items-center justify-between gap-4 border-b border-[#E6E4DD] px-5 dark:border-white/[0.08]">
+        <header className="studio-rail flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#E7E5E4] px-5 dark:border-white/[0.08]">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-lg p-1.5 text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100 md:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#57534E] hover:bg-[#F4F2ED] hover:text-[#1C1917] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100 md:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="hidden text-zinc-400 dark:text-zinc-500 sm:inline">Workspace</span>
-              <span className="hidden text-zinc-300 dark:text-zinc-700 sm:inline" aria-hidden="true">
+              <span className="hidden text-[#78716C] dark:text-zinc-500 sm:inline">Workspace</span>
+              <span className="hidden text-[#D6D3D1] dark:text-zinc-700 sm:inline" aria-hidden="true">
                 /
               </span>
-              <h1 className="font-display truncate text-[13px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              <h1 className="font-display truncate text-sm font-semibold tracking-tight text-[#1C1917] dark:text-zinc-50">
                 {currentNav.breadcrumb}
               </h1>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Active Storage Backend Jump */}
+            {/* Active Storage Backend Button (Standardized h-9 px-3.5 rounded-lg) */}
             <button
               type="button"
               onClick={() => setActiveWorkspace('database')}
               title={`Active storage backend: ${dbStatus.label} (${dbStatus.endpointHint})`}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-lg border border-[#E6E4DD] bg-white px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-white/[0.16] dark:hover:bg-white/[0.06] lg:inline-flex"
+              className="hidden h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#E7E5E4] bg-white px-3.5 text-xs font-medium whitespace-nowrap text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors hover:border-[#C7D2FE] hover:bg-[#EEF2FF]/60 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-indigo-400/40 lg:inline-flex"
             >
               <Database
                 className={`h-3.5 w-3.5 shrink-0 ${
                   dbStatus.connected
                     ? dbStatus.kind === 'supabase_pgvector'
-                      ? 'text-emerald-500'
-                      : 'text-zinc-500 dark:text-zinc-400'
-                    : 'text-rose-500'
+                      ? 'text-[#10B981]'
+                      : 'text-[#6366F1]'
+                    : 'text-[#F43F5E]'
                 }`}
                 aria-hidden="true"
               />
-              <span>{dbStatus.label}</span>
+              <span className="font-mono text-[11px]">{dbStatus.label}</span>
             </button>
 
-            {/* Unified Router & API Keys Slide-Over Drawer Trigger */}
+            {/* Unified Router & API Keys Slide-Over Drawer Trigger (Standardized h-9 px-3.5 rounded-lg) */}
             <button
               type="button"
               onClick={() => setApiKeyModalOpen(true)}
               aria-label="Open Router and API Keys drawer"
               title={`Active Route: ${activeGenProfile.name} (${routerConfig.routing.generation.modelId}) · Click to manage API keys & routing`}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-[11px] whitespace-nowrap transition-all duration-150 ${
+              className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3.5 text-xs font-medium whitespace-nowrap shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-all duration-150 ${
                 apiKeyStatus.mode === 'unconfigured'
-                  ? 'border-amber-500/50 bg-amber-500/12 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+                  ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C] hover:border-[#F97316] dark:border-orange-400/40 dark:bg-orange-500/12 dark:text-orange-300'
                   : activeGenProfile.kind === 'openai_compatible'
-                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 hover:border-emerald-500/60 dark:text-emerald-300'
-                    : 'border-[#E6E4DD] bg-white text-zinc-800 hover:border-amber-500/50 dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-amber-500/40 dark:hover:bg-white/[0.07]'
+                    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] hover:border-[#10B981] dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300'
+                    : 'border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA] hover:border-[#6366F1] dark:border-indigo-400/35 dark:bg-indigo-500/12 dark:text-indigo-200'
               }`}
             >
-              <KeyRound className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-              <span className="hidden max-w-[270px] truncate sm:inline">{activeRouteLabel}</span>
+              <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden max-w-[270px] truncate font-mono text-[11px] sm:inline">
+                {activeRouteLabel}
+              </span>
               <span className="sm:hidden">Keys</span>
             </button>
 
-            {/* Light / Dark Mode Toggle */}
+            {/* Light / Dark Mode Toggle (Standardized h-9 w-9 rounded-lg) */}
             <button
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={darkMode ? 'Switch to Warm Editorial Light Mode' : 'Switch to Tactile Obsidian Dark Mode'}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E6E4DD] bg-white text-zinc-700 transition-colors hover:border-amber-500/50 hover:text-amber-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-amber-500/40 dark:hover:text-amber-400"
+              title={darkMode ? 'Switch to Editorial Pastel Light Mode' : 'Switch to Dark Mode'}
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#57534E] shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors hover:border-[#C7D2FE] hover:bg-[#EEF2FF]/60 hover:text-[#4338CA] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
             >
               {darkMode ? (
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                <Sun className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Moon className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -412,7 +414,7 @@ export default function App() {
 
         <main className="min-h-0 flex-1 overflow-hidden">
           {loadingInit ? (
-            <div className="flex h-full items-center justify-center font-mono text-xs text-zinc-500">
+            <div className="flex h-full items-center justify-center font-mono text-xs text-[#57534E] dark:text-zinc-400">
               Initializing persistence layer…
             </div>
           ) : activeWorkspace === 'query' ? (
@@ -427,6 +429,8 @@ export default function App() {
               onCorpusChanged={refreshAllState}
               onNavigateToCorpus={() => setActiveWorkspace('corpus')}
               onNavigateToRouter={() => setActiveWorkspace('router')}
+              onNavigateToEval={() => setActiveWorkspace('eval')}
+              onNavigateToDatabase={() => setActiveWorkspace('database')}
             />
           ) : activeWorkspace === 'corpus' ? (
             <CorpusInspector

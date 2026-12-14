@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { RetrievedChunk } from '../domain/schemas';
+import { clampTooltipPosition } from './telemetry/traceChartMath';
 
 interface CitationMarkdownProps {
   content: string;
@@ -24,66 +25,82 @@ function CitationPillWithPreview({
   onHover,
   onClick,
 }: CitationPillProps) {
-  const [hovered, setHovered] = useState(false);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ left: number; top: number } | null>(null);
 
-  const handleEnter = () => {
-    setHovered(true);
+  const openPreview = () => {
     onHover(citationNum);
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const coords = clampTooltipPosition(
+        rect.right,
+        rect.top + rect.height / 2,
+        288,
+        142,
+        window.innerWidth,
+        window.innerHeight
+      );
+      setTooltipPos({ left: coords.left, top: coords.top });
+    }
   };
 
-  const handleLeave = () => {
-    setHovered(false);
+  const closePreview = () => {
+    setTooltipPos(null);
     onHover(null);
   };
 
   const score = matchedChunk?.effectiveScore ?? 0;
-  const scoreTone =
+  const scoreBadgeClass =
     score >= 0.7
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
       : score >= 0.45
-        ? 'text-amber-600 dark:text-amber-400'
-        : 'text-rose-600 dark:text-rose-400';
+        ? 'border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA]'
+        : 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]';
 
   return (
     <span className="relative mx-0.5 inline-block align-baseline">
       <button
+        ref={btnRef}
         type="button"
-        onMouseEnter={handleEnter}
-        onMouseLeave={handleLeave}
-        onFocus={handleEnter}
-        onBlur={handleLeave}
+        onMouseEnter={openPreview}
+        onMouseLeave={closePreview}
+        onFocus={openPreview}
+        onBlur={closePreview}
         onClick={() => onClick(citationNum)}
         aria-label={`Inspect citation ${citationNum}${matchedChunk ? ` from page ${matchedChunk.pageNumber}` : ''}`}
         className={`inline-flex cursor-pointer items-center rounded-md border px-1.5 py-[1px] font-mono text-[11px] font-semibold tabular-nums transition-all duration-150 ${
           isActive
-            ? 'border-amber-500 bg-amber-500 text-zinc-950 shadow-[0_0_12px_rgba(245,158,11,0.35)]'
+            ? 'border-[#F97316] bg-[#F97316] text-white shadow-[0_1px_4px_rgba(249,115,22,0.3)]'
             : matchedChunk
-              ? 'border-amber-500/40 bg-amber-500/12 text-amber-700 hover:border-amber-500 hover:bg-amber-500/20 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:border-amber-400 dark:hover:bg-amber-500/25'
-              : 'border-rose-500/50 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+              ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C] hover:border-[#F97316] hover:bg-[#FFEDD5] dark:border-orange-400/35 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:border-orange-400'
+              : 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C] dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300'
         }`}
       >
         [{citationNum}]
       </button>
 
-      {/* Instant Floating Frosted-Glass Preview Card */}
-      {hovered && matchedChunk && (
+      {/* Viewport-Clamped Floating Preview Card */}
+      {tooltipPos && matchedChunk && (
         <span
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 block w-72 -translate-x-1/2 rounded-xl border border-[#E6E4DD] bg-white/95 p-3 text-left shadow-xl backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#141419]/95 dark:shadow-[0_14px_36px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+          style={{ left: tooltipPos.left, top: tooltipPos.top }}
+          className="pointer-events-none fixed z-50 block w-72 rounded-xl border border-[#E7E5E4] bg-white p-3.5 text-left shadow-[0_12px_32px_rgba(28,25,23,0.14)] dark:border-white/[0.12] dark:bg-[#18181F]"
         >
-          <span className="flex items-center justify-between gap-2 border-b border-[#E6E4DD] pb-1.5 dark:border-white/[0.08]">
-            <span className="truncate font-mono text-[11px] font-semibold text-zinc-900 dark:text-zinc-100">
+          <span className="flex items-center justify-between gap-2 border-b border-[#E7E5E4] pb-2 dark:border-white/[0.08]">
+            <span className="truncate font-mono text-[11px] font-semibold text-[#1C1917] dark:text-zinc-100">
               [{citationNum}] p.{matchedChunk.pageNumber}
               {matchedChunk.sectionHeader ? ` · ${matchedChunk.sectionHeader}` : ''}
             </span>
-            <span className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${scoreTone}`}>
+            <span
+              className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${scoreBadgeClass}`}
+            >
               {score.toFixed(3)}
             </span>
           </span>
-          <span className="mt-1.5 block line-clamp-3 font-mono text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+          <span className="mt-2 block line-clamp-3 font-mono text-[11px] leading-relaxed text-[#57534E] dark:text-zinc-300">
             {matchedChunk.content}
           </span>
-          <span className="mt-1.5 block font-mono text-[10px] text-amber-600 dark:text-amber-400">
+          <span className="mt-2 block font-mono text-[10px] font-medium text-[#C2410C] dark:text-orange-300">
             Click to jump to chunk in Trace Inspector
           </span>
         </span>
@@ -116,14 +133,14 @@ function renderInlineTokens(
       parts.push(
         <code
           key={`${keyPrefix}-code-${partIdx}`}
-          className="rounded-md border border-[#E6E4DD] bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[0.84em] text-zinc-900 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-100"
+          className="rounded-md border border-[#E7E5E4] bg-[#F4F2ED] px-1.5 py-0.5 font-mono text-[0.84em] text-[#1C1917] dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-100"
         >
           {token.slice(1, -1)}
         </code>
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       parts.push(
-        <strong key={`${keyPrefix}-bold-${partIdx}`} className="font-semibold text-zinc-950 dark:text-zinc-50">
+        <strong key={`${keyPrefix}-bold-${partIdx}`} className="font-semibold text-[#1C1917] dark:text-zinc-50">
           {token.slice(2, -2)}
         </strong>
       );
@@ -174,7 +191,7 @@ export const CitationMarkdown = React.memo(function CitationMarkdown({
   const blocks = useMemo(() => content.split(/\n{2,}/), [content]);
 
   return (
-    <div className="space-y-3.5 text-[14.5px] leading-[1.68] text-zinc-800 dark:text-zinc-200">
+    <div className="space-y-3.5 text-[14.5px] leading-[1.68] text-[#1C1917] dark:text-zinc-200">
       {blocks.map((rawBlock, bIdx) => {
         const block = rawBlock.trim();
         if (!block) return null;
@@ -185,7 +202,7 @@ export const CitationMarkdown = React.memo(function CitationMarkdown({
           return (
             <pre
               key={`blk-${bIdx}`}
-              className="inset-well overflow-x-auto rounded-lg p-3.5 font-mono text-xs leading-relaxed text-zinc-800 dark:text-zinc-200"
+              className="studio-well overflow-x-auto rounded-lg p-3.5 font-mono text-xs leading-relaxed text-[#1C1917] dark:text-zinc-200"
             >
               <code>{codeBody}</code>
             </pre>
@@ -197,7 +214,7 @@ export const CitationMarkdown = React.memo(function CitationMarkdown({
           return (
             <h4
               key={`blk-${bIdx}`}
-              className="font-display pt-1 text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+              className="font-display pt-1 text-sm font-semibold tracking-tight text-[#1C1917] dark:text-zinc-50"
             >
               {renderInlineTokens(
                 headingMatch[2],
@@ -215,7 +232,7 @@ export const CitationMarkdown = React.memo(function CitationMarkdown({
         const isBulletList = lines.every((l) => /^\s*[-*•]\s+/.test(l));
         if (isBulletList) {
           return (
-            <ul key={`blk-${bIdx}`} className="list-disc space-y-2 pl-5 marker:text-amber-500/70">
+            <ul key={`blk-${bIdx}`} className="list-disc space-y-2 pl-5 marker:text-[#6366F1]">
               {lines.map((line, lIdx) => (
                 <li key={`li-${bIdx}-${lIdx}`}>
                   {renderInlineTokens(
@@ -235,7 +252,10 @@ export const CitationMarkdown = React.memo(function CitationMarkdown({
         const isOrderedList = lines.every((l) => /^\s*\d+\.\s+/.test(l));
         if (isOrderedList) {
           return (
-            <ol key={`blk-${bIdx}`} className="list-decimal space-y-2 pl-5 marker:font-mono marker:text-xs marker:text-amber-600 dark:marker:text-amber-400">
+            <ol
+              key={`blk-${bIdx}`}
+              className="list-decimal space-y-2 pl-5 marker:font-mono marker:text-xs marker:text-[#6366F1]"
+            >
               {lines.map((line, lIdx) => (
                 <li key={`ol-${bIdx}-${lIdx}`}>
                   {renderInlineTokens(

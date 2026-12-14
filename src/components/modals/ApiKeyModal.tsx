@@ -155,230 +155,237 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
           if (!busy) onClose();
         }}
         aria-hidden="true"
-        className={`fixed inset-0 bg-black/55 backdrop-blur-xs transition-opacity duration-200 ${
+        className={`fixed inset-0 bg-[#1C1917]/30 backdrop-blur-[2px] transition-opacity duration-200 ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
-      {/* Slide-over Frosted Glass Drawer */}
+      {/* Slide-over Editorial Pastel Drawer */}
       <aside
-        className={`relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#E6E4DD] bg-white shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/[0.08] dark:bg-[#121216]/95 dark:backdrop-blur-2xl ${
+        className={`relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#E7E5E4] bg-white shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/[0.08] dark:bg-[#14141A] ${
           visible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#E6E4DD] px-5 py-4 dark:border-white/[0.08]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-600 dark:text-amber-400">
-                  <KeyRound className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2
-                    id="api-key-modal-title"
-                    className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
-                  >
-                    Router &amp; API Keys
-                  </h2>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Credentials &amp; active model routing
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <kbd className="hidden rounded border border-[#E6E4DD] bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] sm:inline-block">
-                  Esc
-                </kbd>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={busy}
-                  aria-label="Close Router and API Keys drawer"
-                  className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+        {/* Unbroken h-14 Header */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#E7E5E4] px-5 dark:border-white/[0.08]">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] text-[#6366F1] dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-300">
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
             </div>
+            <div>
+              <h2
+                id="api-key-modal-title"
+                className="font-display text-sm font-semibold tracking-tight text-[#1C1917] dark:text-zinc-50"
+              >
+                Router &amp; API Keys
+              </h2>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <kbd className="hidden rounded-md border border-[#E7E5E4] bg-[#F4F2ED] px-1.5 py-0.5 font-mono text-[10px] text-[#57534E] dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-400 sm:inline-block">
+              Esc
+            </kbd>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              aria-label="Close Router and API Keys drawer"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#57534E] transition-colors hover:bg-[#F4F2ED] hover:text-[#1C1917] disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-5">
-              {/* Active Multi-Provider Route Summary */}
-              {routerConfig && activeGenProfile && activeEmbedProfile && (
-                <section className="inset-well rounded-xl p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                      <Waypoints className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-                      Active Split Routing
-                    </div>
-                    {onOpenFullRouter && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenFullRouter();
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 transition-colors hover:text-amber-500 dark:text-amber-400 dark:hover:text-amber-300"
-                      >
-                        Configure Router
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="mt-3 space-y-2 font-mono text-[11px]">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-zinc-500">Generation</span>
-                      <span className="truncate text-zinc-900 dark:text-zinc-100">
-                        {activeGenProfile.name} · {routerConfig.routing.generation.modelId}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-zinc-500">Rerank / Judge</span>
-                      <span className="truncate text-zinc-900 dark:text-zinc-100">
-                        {routerConfig.routing.rerankAndJudge.modelId}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-zinc-500">Embeddings</span>
-                      <span className="truncate text-emerald-600 dark:text-emerald-400">
-                        {activeEmbedProfile.name} · {routerConfig.routing.embedding.modelId}
-                      </span>
-                    </div>
-                  </div>
-                </section>
-              )}
-
-              {/* Active Gemini Credential Status */}
-              <section className="inset-well rounded-xl p-4">
+        <form id="api-key-drawer-form" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 overflow-y-auto p-5">
+            {/* Active Multi-Provider Route Summary */}
+            {routerConfig && activeGenProfile && activeEmbedProfile && (
+              <section className="studio-well rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                    Gemini API Key Status
-                  </span>
-                  {status.mode === 'custom' ? (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Custom ({status.customKeyHint ?? 'active'})
-                    </span>
-                  ) : status.mode === 'server_default' ? (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-                      Server Default
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-amber-600 dark:text-amber-400">
-                      <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Not Configured
-                    </span>
-                  )}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  {status.mode === 'custom'
-                    ? 'All Gemini embeddings, reranking, grounded generation, and eval judge calls currently route through your custom key.'
-                    : status.mode === 'server_default'
-                      ? 'Requests currently use the server default key. Paste your own Gemini API key below to switch instantly.'
-                      : 'Enter a valid Gemini API key to activate document indexing, reranking, grounded QA, and evaluations.'}
-                </p>
-              </section>
-
-              {/* Key Entry Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="gemini-api-key-input"
-                    className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                  >
-                    {status.mode === 'custom' ? 'Replace Gemini API Key' : 'Add Gemini API Key'}
-                  </label>
-                  <div className="relative flex items-center">
-                    <input
-                      ref={inputRef}
-                      id="gemini-api-key-input"
-                      type={showKey ? 'text' : 'password'}
-                      value={inputKey}
-                      onChange={(e) => {
-                        setInputKey(e.target.value);
-                        if (errorMsg) setErrorMsg(null);
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1C1917] dark:text-zinc-100">
+                    <Waypoints className="h-3.5 w-3.5 text-[#6366F1]" aria-hidden="true" />
+                    Active Split Routing
+                  </div>
+                  {onOpenFullRouter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenFullRouter();
                       }}
-                      placeholder="AIza..."
-                      autoComplete="off"
-                      spellCheck={false}
-                      disabled={busy}
-                      className="w-full rounded-lg border border-[#E6E4DD] bg-[#F7F6F2] py-2.5 pr-10 pl-3 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-amber-500 focus:bg-white focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-black/40 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-amber-500/70 dark:focus:bg-black/60"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowKey((prev) => !prev)}
-                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                      disabled={busy}
-                      className="absolute right-2 rounded-md p-1.5 text-zinc-500 transition-colors hover:text-zinc-900 dark:hover:text-zinc-200"
+                      className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#4F46E5] transition-colors hover:bg-[#EEF2FF] dark:text-indigo-300 dark:hover:bg-indigo-500/15"
                     >
-                      {showKey ? (
-                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
+                      Configure Router
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
-                  </div>
+                  )}
                 </div>
 
-                {errorMsg && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{errorMsg}</span>
+                <div className="mt-3 space-y-2 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#57534E] dark:text-zinc-400">Generation</span>
+                    <span className="truncate font-medium text-[#1C1917] dark:text-zinc-100">
+                      {activeGenProfile.name} · {routerConfig.routing.generation.modelId}
+                    </span>
                   </div>
-                )}
-
-                {successMsg && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{successMsg}</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#57534E] dark:text-zinc-400">Rerank / Judge</span>
+                    <span className="truncate font-medium text-[#1C1917] dark:text-zinc-100">
+                      {routerConfig.routing.rerankAndJudge.modelId}
+                    </span>
                   </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#57534E] dark:text-zinc-400">Embeddings</span>
+                    <span className="truncate font-medium text-[#047857] dark:text-emerald-400">
+                      {activeEmbedProfile.name} · {routerConfig.routing.embedding.modelId}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Active Gemini Credential Status */}
+            <section className="studio-well rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-zinc-200">
+                  Gemini API Key Status
+                </span>
+                {status.mode === 'custom' ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#047857] dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Custom ({status.customKeyHint ?? 'active'})
+                  </span>
+                ) : status.mode === 'server_default' ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#047857] dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Server Default
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 font-mono text-[11px] font-medium text-[#C2410C] dark:border-orange-400/30 dark:bg-orange-500/12 dark:text-orange-300">
+                    <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Not Configured
+                  </span>
                 )}
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#57534E] dark:text-zinc-400">
+                {status.mode === 'custom'
+                  ? 'All Gemini embeddings, reranking, grounded generation, and eval judge calls currently route through your custom key.'
+                  : status.mode === 'server_default'
+                    ? 'Requests currently use the server default key. Paste your own Gemini API key below to switch instantly.'
+                    : 'Enter a valid Gemini API key to activate document indexing, reranking, grounded QA, and evaluations.'}
+              </p>
+            </section>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  {status.mode === 'custom' ? (
-                    <button
-                      type="button"
-                      onClick={handleClear}
-                      disabled={busy}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E6E4DD] bg-white px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.08]"
-                    >
-                      {clearing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      {status.hasServerDefault ? 'Revert to Default' : 'Remove Key'}
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-
+            {/* Key Entry Input */}
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="gemini-api-key-input"
+                  className="mb-1.5 block text-xs font-medium text-[#1C1917] dark:text-zinc-300"
+                >
+                  {status.mode === 'custom' ? 'Replace Gemini API Key' : 'Add Gemini API Key'}
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    ref={inputRef}
+                    id="gemini-api-key-input"
+                    type={showKey ? 'text' : 'password'}
+                    value={inputKey}
+                    onChange={(e) => {
+                      setInputKey(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="AIza..."
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={busy}
+                    className="h-10 w-full rounded-lg border border-[#E7E5E4] bg-[#F4F2ED] pr-10 pl-3 font-mono text-xs text-[#1C1917] placeholder:text-[#78716C] transition-colors focus:border-[#6366F1] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-black/40 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-indigo-400 dark:focus:bg-black/60"
+                  />
                   <button
-                    type="submit"
-                    disabled={busy || inputKey.trim().length === 0}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28)] transition-all hover:bg-amber-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                    type="button"
+                    onClick={() => setShowKey((prev) => !prev)}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    disabled={busy}
+                    className="absolute right-2 rounded-md p-1.5 text-[#57534E] transition-colors hover:text-[#1C1917] dark:text-zinc-400 dark:hover:text-zinc-200"
                   >
-                    {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    {submitting
-                      ? 'Verifying…'
-                      : status.mode === 'custom'
-                        ? 'Verify & Update Key'
-                        : 'Verify & Save Key'}
+                    {showKey ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
-              </form>
-            </div>
+              </div>
 
-            <div className="border-t border-[#E6E4DD] px-5 py-3.5 text-[11px] leading-relaxed text-zinc-500 dark:border-white/[0.08]">
-              Keys are verified server-side and kept strictly in session memory — never written to
-              localStorage or sent to third-party origins.
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-[#FECDD3] bg-[#FFF1F2] p-3 text-xs text-[#BE123C] dark:border-rose-500/40 dark:bg-rose-500/12 dark:text-rose-300"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {successMsg && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#047857] dark:border-emerald-500/40 dark:bg-emerald-500/12 dark:text-emerald-300"
+                >
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              <p className="text-[11px] leading-relaxed text-[#57534E] dark:text-zinc-400">
+                Keys are verified server-side and kept strictly in session memory — never written to
+                localStorage or sent to third-party origins.
+              </p>
             </div>
+          </div>
+
+          {/* Symmetric Drawer Footer */}
+          <div className="flex items-center justify-between gap-3 border-t border-[#E7E5E4] px-5 py-4 dark:border-white/[0.08]">
+            {status.mode === 'custom' ? (
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={busy}
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#E7E5E4] bg-white px-3.5 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#F4F2ED] disabled:opacity-50 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+              >
+                {clearing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {status.hasServerDefault ? 'Revert to Default' : 'Remove Key'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={busy}
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#E7E5E4] bg-white px-3.5 text-xs font-medium text-[#57534E] transition-colors hover:bg-[#F4F2ED] hover:text-[#1C1917] disabled:opacity-50 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.08]"
+              >
+                Cancel
+              </button>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy || inputKey.trim().length === 0}
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-3.5 text-xs font-medium text-white shadow-[0_1px_2px_rgba(99,102,241,0.28)] transition-all hover:bg-[#4F46E5] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {submitting
+                ? 'Verifying…'
+                : status.mode === 'custom'
+                  ? 'Verify & Update Key'
+                  : 'Verify & Save Key'}
+            </button>
+          </div>
+        </form>
       </aside>
     </div>
   );
