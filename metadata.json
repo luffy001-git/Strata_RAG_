@@ -1,0 +1,6 @@
+{
+  "name": "Strata RAG Workbench",
+  "description": "Engineering-grade Document Q&A, Hybrid Retrieval, Observability Trace, and RAG Evaluation Workbench backed by Gemini, pgvector, and IndexedDB.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
