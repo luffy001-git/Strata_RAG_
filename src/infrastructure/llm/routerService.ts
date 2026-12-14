@@ -654,8 +654,15 @@ export async function routeGenerateDraftEvalDataset(
   }
 
   const apiKey = getProviderApiKey(target.profile.id);
-  const chunkDigest = payload.chunks
-    .slice(0, 24)
+  const maxExcerpts = 36;
+  const selectedChunks =
+    payload.chunks.length <= maxExcerpts
+      ? payload.chunks
+      : Array.from({ length: maxExcerpts }, (_, idx) => {
+          const pos = Math.floor((idx * (payload.chunks.length - 1)) / (maxExcerpts - 1));
+          return payload.chunks[pos];
+        });
+  const chunkDigest = selectedChunks
     .map((c, idx) => `Passage ${idx + 1} (Page ${c.pageNumber}, ${c.sectionHeader}):\n${c.content.slice(0, 500)}`)
     .join('\n\n');
 

@@ -3,13 +3,12 @@ import {
   AlertTriangle,
   Check,
   Copy,
-  FileText,
   RefreshCw,
   Square,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { SAMPLE_TECHNICAL_SPEC, SUPPORTED_FORMAT_SUMMARY } from '../../core/ingestion/parser';
+import { SUPPORTED_FORMAT_SUMMARY } from '../../core/ingestion/parser';
 import { ingestDocumentPipeline, reindexDocumentPipeline } from '../../core/ingestion/pipeline';
 import type {
   Chunk,
@@ -150,13 +149,6 @@ export function CorpusInspector({
     }
   };
 
-  const handleIngestSampleSpec = async () => {
-    const file = new File([SAMPLE_TECHNICAL_SPEC.content], SAMPLE_TECHNICAL_SPEC.fileName, {
-      type: SAMPLE_TECHNICAL_SPEC.mimeType,
-    });
-    await runFileIngestion([file]);
-  };
-
   const handleReindexSelected = async (doc: Document) => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -264,15 +256,6 @@ export function CorpusInspector({
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 Upload Documents
-              </button>
-              <button
-                type="button"
-                disabled={isIngesting}
-                onClick={handleIngestSampleSpec}
-                className="inline-flex items-center gap-2 border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:bg-[#09090B] dark:text-zinc-200 dark:hover:bg-zinc-900"
-              >
-                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                Ingest Sample Technical Spec
               </button>
             </div>
           </div>
@@ -471,7 +454,7 @@ export function CorpusInspector({
                 {documents.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
-                      No documents indexed yet. Upload a PDF/MD/TXT file or click &ldquo;Ingest Sample Technical Spec&rdquo;.
+                      No documents indexed yet. Upload or drop a document above to begin indexing.
                     </td>
                   </tr>
                 ) : (

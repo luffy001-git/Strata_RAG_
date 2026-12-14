@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { runEvaluationSuite } from '../../core/eval/harness';
 import {
-  buildSampleTemplateCasesForDocument,
   generateReadmeBenchmarkMarkdown,
   parseEvalJsonl,
   serializeEvalJsonl,
@@ -218,28 +217,6 @@ export function EvalLab({
     () => generateReadmeBenchmarkMarkdown(runs, dbStatus.label),
     [runs, dbStatus.label]
   );
-
-  const handleLoadSampleTemplate = async () => {
-    setErrorBanner(null);
-    const targetDoc = documents.find((d) => d.id === selectedDocId) ?? documents[0] ?? null;
-    const chunks = targetDoc ? await repository.listChunksByDocument(targetDoc.id) : [];
-    const cases = buildSampleTemplateCasesForDocument(targetDoc, chunks);
-
-    const dataset: EvalDataset = {
-      id: generateId('ds'),
-      name: targetDoc
-        ? `Starter Eval Template — ${targetDoc.title.slice(0, 32)}`
-        : 'Starter Eval Template (5 Cases)',
-      documentId: targetDoc?.id ?? null,
-      cases,
-      createdAt: new Date().toISOString(),
-    };
-
-    await repository.saveEvalDataset(dataset);
-    await onEvalStateChanged();
-    setSelectedDatasetId(dataset.id);
-    setShowDatasetCases(true);
-  };
 
   const handleGenerateDraft20 = async () => {
     const targetDoc = documents.find((d) => d.id === selectedDocId) ?? documents[0];
@@ -511,15 +488,6 @@ export function EvalLab({
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleLoadSampleTemplate}
-                className="inline-flex items-center gap-1.5 border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-[#09090B] dark:text-zinc-200 dark:hover:bg-zinc-900"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Load Sample Evaluation Template
-              </button>
-
               <button
                 type="button"
                 disabled={isGeneratingDraft || documents.length === 0}
@@ -1107,7 +1075,7 @@ export function EvalLab({
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
                       {runResults.length === 0
-                        ? 'Load a sample template or import a JSONL dataset, then click "Run Benchmark Suite" to stream live results.'
+                        ? 'Generate a 20-question draft from your indexed documents or import a JSONL/JSON dataset, then click "Run Benchmark Suite" to stream live results.'
                         : 'Zero rows match this failure filter.'}
                     </td>
                   </tr>

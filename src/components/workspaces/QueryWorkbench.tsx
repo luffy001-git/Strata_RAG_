@@ -830,7 +830,7 @@ export function QueryWorkbench({
                 </h2>
                 <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {documents.length === 0
-                    ? 'Upload a PDF, Markdown, or Text document in Corpus & Chunks (or load the sample technical specification) to generate real embeddings and inspect live retrieval traces.'
+                    ? 'Upload a document in Corpus & Chunks to generate real embeddings and inspect live retrieval traces.'
                     : 'Enter a technical question below to stream a strictly cited answer. Every embedding latency, BM25/cosine/RRF score, reranker rationale, and token count is recorded in the right-hand trace inspector.'}
                 </p>
                 {documents.length === 0 && (

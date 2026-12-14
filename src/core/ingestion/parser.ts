@@ -140,38 +140,3 @@ export async function parseDocumentFile(
   return { result, buffer };
 }
 
-export const SAMPLE_TECHNICAL_SPEC = {
-  fileName: 'helios-distributed-kv-architecture.md',
-  mimeType: 'text/markdown',
-  content: `# Helios Distributed Key-Value Store: Production Architecture Specification
-
-## 1. Executive Summary & Consistency Guarantees
-Helios is a strongly consistent, multi-region distributed key-value storage engine designed for low-latency financial ledgers and metadata planes. Every write operation is replicated across a Raft consensus group of 5 replicas spanning 3 availability zones before client acknowledgment.
-
-By default, Helios provides linearizable reads via ReadIndex leases lasting 2,500 milliseconds. Stale follower reads are explicitly opt-in via the \`ReadConsistency.BOUNDED_STALE\` flag, which bounds maximum staleness to 5,000 milliseconds using closed-timestamp propagation.
-
-<!-- pagebreak -->
-
-## 2. Storage Engine & Write-Ahead Log (WAL)
-Each storage node persists state using an LSM-tree backed by NVMe SSDs with direct I/O enabled. Incoming mutations are first appended to a CRC32C-checksummed Write-Ahead Log (WAL) segmented into 64 MB files. Group commit batches fsync calls every 2 milliseconds or once 512 KB of buffered entries accumulate, whichever occurs first.
-
-Compaction utilizes a leveled strategy (L0 through L6) with a level-size multiplier of 10x. When L0 accumulates more than 12 SSTables, write throttling engages at 40 MB/s; at 20 L0 tables, foreground writes stall until background compaction drains below 8 tables.
-
-## 3. Sharding, Partitioning & Range Splits
-Keyspace partitioning uses dynamic range splitting rather than consistent hashing, enabling efficient lexicographical range scans. Each range (shard) targets a nominal size of 512 MB. When a range exceeds 640 MB, the leaseholder proposes an atomic SplitTrigger command through Raft, dividing the range at the empirical median key.
-
-Empty or cold ranges smaller than 64 MB are merged automatically with adjacent shards during the nightly maintenance window (02:00–04:00 UTC) provided their combined QPS stays below 1,500 requests per second.
-
-<!-- pagebreak -->
-
-## 4. Failure Detection, Failover & Disaster Recovery
-Leader liveness is monitored via heartbeat intervals of 250 milliseconds with a randomized election timeout between 1,000 and 2,000 milliseconds. If a primary availability zone experiences a complete power outage, automatic Raft leader re-election completes within a P99 target of 3.2 seconds with zero acknowledged data loss (RPO = 0).
-
-Point-in-time recovery (PITR) is supported up to 35 days via continuous incremental snapshots streamed to immutable object storage every 15 minutes. Full cluster restoration of a 4 TB dataset achieves an RTO of 22 minutes when hydrating across 16 parallel restore workers.
-
-## 5. Observability, Rate Limiting & Security Controls
-All inter-node RPC traffic uses mutual TLS (mTLS 1.3) with short-lived SPIFFE X.509 certificates rotated automatically every 12 hours. Encryption at rest employs AES-256-GCM with per-SSTable data encryption keys wrapped by an external KMS.
-
-Per-tenant token-bucket rate limiters enforce burst capacity up to 2x provisioned IOPS for 10 seconds before returning HTTP 429 / gRPC \`RESOURCE_EXHAUSTED\` with an exponential retry-after hint. Telemetry exports OpenTelemetry traces at a 1% head-sampling rate for nominal requests and 100% tail-sampling for any RPC exceeding 150 milliseconds.
-`,
-};

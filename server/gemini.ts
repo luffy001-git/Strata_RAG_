@@ -210,39 +210,45 @@ export async function embedTextsServer(
   let approxTokens = 0;
 
   if (uncachedTexts.length > 0) {
-    const contentItems = uncachedTexts.map((text) => ({ parts: [{ text }] }));
+    const UPSTREAM_EMBED_BATCH = 80;
 
-    const callEmbed = async (withOutputDim: boolean) =>
-      withServerRetry(() =>
-        ai.models.embedContent({
-          model: EMBEDDING_MODEL,
-          contents: contentItems,
-          ...(withOutputDim ? { config: { outputDimensionality: TARGET_EMBEDDING_DIM } } : {}),
-        })
-      );
+    for (let offset = 0; offset < uncachedTexts.length; offset += UPSTREAM_EMBED_BATCH) {
+      const sliceTexts = uncachedTexts.slice(offset, offset + UPSTREAM_EMBED_BATCH);
+      const sliceIndices = uncachedIndices.slice(offset, offset + UPSTREAM_EMBED_BATCH);
+      const contentItems = sliceTexts.map((text) => ({ parts: [{ text }] }));
 
-    let response;
-    try {
-      response = await callEmbed(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message.toLowerCase() : '';
-      if (msg.includes('outputdimensionality') || msg.includes('output_dimensionality')) {
-        response = await callEmbed(false);
-      } else {
-        throw err;
+      const callEmbed = async (withOutputDim: boolean) =>
+        withServerRetry(() =>
+          ai.models.embedContent({
+            model: EMBEDDING_MODEL,
+            contents: contentItems,
+            ...(withOutputDim ? { config: { outputDimensionality: TARGET_EMBEDDING_DIM } } : {}),
+          })
+        );
+
+      let response;
+      try {
+        response = await callEmbed(true);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message.toLowerCase() : '';
+        if (msg.includes('outputdimensionality') || msg.includes('output_dimensionality')) {
+          response = await callEmbed(false);
+        } else {
+          throw err;
+        }
       }
-    }
 
-    const fetched = (response.embeddings ?? []).map((item) => item.values ?? []);
-    if (fetched.length !== uncachedTexts.length || fetched.some((v) => v.length === 0)) {
-      throw new Error('Embedding service returned incomplete vectors.');
-    }
+      const fetched = (response.embeddings ?? []).map((item) => item.values ?? []);
+      if (fetched.length !== sliceTexts.length || fetched.some((v) => v.length === 0)) {
+        throw new Error('Embedding service returned incomplete vectors.');
+      }
 
-    for (let i = 0; i < uncachedIndices.length; i++) {
-      const origIdx = uncachedIndices[i];
-      const vec = fetched[i];
-      results[origIdx] = vec;
-      serverEmbedCache.set(`${fingerprint}::${texts[origIdx].trim()}`, Float32Array.from(vec));
+      for (let i = 0; i < sliceIndices.length; i++) {
+        const origIdx = sliceIndices[i];
+        const vec = fetched[i];
+        results[origIdx] = vec;
+        serverEmbedCache.set(`${fingerprint}::${texts[origIdx].trim()}`, Float32Array.from(vec));
+      }
     }
 
     approxTokens = uncachedTexts.reduce((sum, t) => sum + Math.max(1, Math.ceil(t.length / 4)), 0);
@@ -859,12 +865,20 @@ export async function generateDraftEvalCasesServer(
   }>
 > {
   const { ai } = getAiClient(apiKeyOverride);
-  const count = Math.max(5, Math.min(25, payload.targetCount));
-  const unanswerableCount = Math.max(2, Math.round(count * 0.2));
-  const answerableCount = count - unanswerableCount;
+  const count = Math.max(1, payload.targetCount);
+  const unanswerableCount = Math.max(1, Math.round(count * 0.2));
+  const answerableCount = Math.max(1, count - unanswerableCount);
 
-  const sampled = payload.chunks
-    .slice(0, 24)
+  const maxExcerpts = 36;
+  const selectedChunks =
+    payload.chunks.length <= maxExcerpts
+      ? payload.chunks
+      : Array.from({ length: maxExcerpts }, (_, idx) => {
+          const pos = Math.floor((idx * (payload.chunks.length - 1)) / (maxExcerpts - 1));
+          return payload.chunks[pos];
+        });
+
+  const excerpts = selectedChunks
     .map(
       (c, i) =>
         `Chunk ${i + 1} | Page ${c.pageNumber} | Section: ${c.sectionHeader}\n${c.content.slice(0, 900)}`
@@ -876,7 +890,7 @@ export async function generateDraftEvalCasesServer(
     `- Create ${answerableCount} factual answerable questions whose answers are explicitly present in the passages below. For each answerable question, copy a verbatim 8-20 word excerpt from the passage into ground_truth_snippet and set expected_page to its integer page number.`,
     `- Create ${unanswerableCount} realistic unanswerable trap questions (is_unanswerable: true) about plausible adjacent details NOT mentioned anywhere in the document (e.g., pricing, unrelated regions, unstated dates). Set ground_truth_snippet to "" and expected_page to null for unanswerable traps.`,
     '',
-    `DOCUMENT EXCERPTS:\n${sampled}`,
+    `DOCUMENT EXCERPTS:\n${excerpts}`,
   ].join('\n');
 
   const response = await withServerRetry(() =>

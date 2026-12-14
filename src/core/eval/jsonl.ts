@@ -1,4 +1,4 @@
-import { EvalCaseSchema, type Chunk, type Document, type EvalCase, type EvalRun } from '../../domain/schemas';
+import { EvalCaseSchema, type EvalCase, type EvalRun } from '../../domain/schemas';
 
 export interface JsonlParseResult {
   cases: EvalCase[];
@@ -61,89 +61,6 @@ export function serializeEvalJsonl(cases: EvalCase[]): string {
       })
     )
     .join('\n');
-}
-
-export function buildSampleTemplateCasesForDocument(
-  document: Document | null,
-  chunks: Chunk[]
-): EvalCase[] {
-  // If user loaded our sample Helios architecture spec, supply 5 exact high-signal starter cases
-  if (document && document.fileName.includes('helios-distributed-kv')) {
-    return [
-      {
-        id: 'tmpl_001',
-        question: 'How long do Helios ReadIndex leases last by default, and what is the maximum staleness for bounded stale reads?',
-        expected_answer: 'ReadIndex leases last 2,500 milliseconds by default. Bounded stale follower reads bound maximum staleness to 5,000 milliseconds.',
-        ground_truth_snippet: 'linearizable reads via ReadIndex leases lasting 2,500 milliseconds',
-        expected_page: 1,
-        is_unanswerable: false,
-      },
-      {
-        id: 'tmpl_002',
-        question: 'At what L0 SSTable thresholds does Helios engage write throttling and stall foreground writes?',
-        expected_answer: 'Write throttling engages at 40 MB/s when L0 exceeds 12 SSTables, and foreground writes stall at 20 L0 tables until compaction drains below 8 tables.',
-        ground_truth_snippet: 'When L0 accumulates more than 12 SSTables, write throttling engages at 40 MB/s',
-        expected_page: 2,
-        is_unanswerable: false,
-      },
-      {
-        id: 'tmpl_003',
-        question: 'What range size triggers an atomic SplitTrigger command in Helios?',
-        expected_answer: 'A range targets 512 MB nominally and triggers an atomic SplitTrigger command when it exceeds 640 MB.',
-        ground_truth_snippet: 'When a range exceeds 640 MB, the leaseholder proposes an atomic SplitTrigger command',
-        expected_page: 2,
-        is_unanswerable: false,
-      },
-      {
-        id: 'tmpl_004',
-        question: 'How frequently are SPIFFE X.509 certificates rotated for mTLS inter-node traffic?',
-        expected_answer: 'SPIFFE X.509 certificates for mTLS 1.3 inter-node traffic are rotated automatically every 12 hours.',
-        ground_truth_snippet: 'short-lived SPIFFE X.509 certificates rotated automatically every 12 hours',
-        expected_page: 3,
-        is_unanswerable: false,
-      },
-      {
-        id: 'tmpl_005',
-        question: 'What is the annual enterprise licensing price per Helios storage node in USD?',
-        expected_answer: 'Unanswerable — pricing and enterprise licensing terms are not mentioned in the architecture specification.',
-        ground_truth_snippet: '',
-        expected_page: null,
-        is_unanswerable: true,
-      },
-    ];
-  }
-
-  // Generic starter template anchored directly to chunks of ANY user-uploaded PDF/MD/TXT document
-  const selectedChunks = chunks.slice(0, 4);
-  const generated: EvalCase[] = selectedChunks.map((chunk, idx) => {
-    const cleanSentences = chunk.content
-      .replace(/\s+/g, ' ')
-      .split(/(?<=[.!?])\s+/)
-      .filter((s) => s.length > 35);
-    const snippet = (cleanSentences[0] ?? chunk.content.slice(0, 140)).slice(0, 160).trim();
-    const header = chunk.sectionHeader || `Page ${chunk.pageNumber}`;
-
-    return {
-      id: `tmpl_${String(idx + 1).padStart(3, '0')}`,
-      question: `According to "${header}" (page ${chunk.pageNumber}), what specific technical details or requirements are stated?`,
-      expected_answer: snippet,
-      ground_truth_snippet: snippet.slice(0, 110),
-      expected_page: chunk.pageNumber,
-      is_unanswerable: false,
-    };
-  });
-
-  // Always include an unanswerable trap question to verify deterministic abstention
-  generated.push({
-    id: `tmpl_${String(generated.length + 1).padStart(3, '0')}`,
-    question: `What confidential Q4 2029 boardroom acquisition budget in Swiss Francs is specified in "${document?.title ?? 'this document'}"?`,
-    expected_answer: 'Unanswerable — this information is absent from the indexed document.',
-    ground_truth_snippet: '',
-    expected_page: null,
-    is_unanswerable: true,
-  });
-
-  return generated;
 }
 
 export function generateReadmeBenchmarkMarkdown(

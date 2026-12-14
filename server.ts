@@ -35,77 +35,71 @@ const SaveApiKeyRequestSchema = z.object({
 });
 
 const EmbedRequestSchema = z.object({
-  texts: z.array(z.string().min(1).max(16000)).min(1).max(32),
+  texts: z.array(z.string().min(1)).min(1),
 });
 
 const RerankRequestSchema = z.object({
-  query: z.string().min(1).max(2000),
+  query: z.string().min(1),
   candidates: z
     .array(
       z.object({
         chunkId: z.string().min(1),
-        sectionHeader: z.string().max(400),
+        sectionHeader: z.string(),
         pageNumber: z.number().int().min(1),
-        content: z.string().min(1).max(12000),
+        content: z.string().min(1),
       })
     )
-    .min(1)
-    .max(25),
+    .min(1),
 });
 
 const GenerateRequestSchema = z.object({
-  systemInstruction: z.string().min(1).max(16000),
-  userPrompt: z.string().min(1).max(60000),
+  systemInstruction: z.string().min(1),
+  userPrompt: z.string().min(1),
 });
 
 const RerankAndStreamRequestSchema = z.object({
-  query: z.string().min(1).max(2000),
-  topK: z.number().int().min(1).max(20),
+  query: z.string().min(1),
+  topK: z.number().int().min(1),
   abstentionThreshold: z.number().min(0).max(1),
   useReranker: z.boolean(),
-  candidates: z
-    .array(
-      z.object({
-        chunkId: z.string().min(1),
-        sectionHeader: z.string().max(400),
-        pageNumber: z.number().int().min(1),
-        content: z.string().min(1).max(12000),
-        effectiveScore: z.number(),
-      })
-    )
-    .max(25),
+  candidates: z.array(
+    z.object({
+      chunkId: z.string().min(1),
+      sectionHeader: z.string(),
+      pageNumber: z.number().int().min(1),
+      content: z.string().min(1),
+      effectiveScore: z.number(),
+    })
+  ),
 });
 
 const JudgeRequestSchema = z.object({
-  question: z.string().min(1).max(2000),
-  expectedAnswer: z.string().max(4000),
-  actualAnswer: z.string().max(8000),
+  question: z.string().min(1),
+  expectedAnswer: z.string(),
+  actualAnswer: z.string(),
   isUnanswerable: z.boolean(),
   abstained: z.boolean(),
-  chunks: z
-    .array(
-      z.object({
-        citationIndex: z.number().int().min(1),
-        pageNumber: z.number().int().min(1),
-        content: z.string().max(6000),
-      })
-    )
-    .max(20),
+  chunks: z.array(
+    z.object({
+      citationIndex: z.number().int().min(1),
+      pageNumber: z.number().int().min(1),
+      content: z.string(),
+    })
+  ),
 });
 
 const GenerateEvalCasesRequestSchema = z.object({
-  documentTitle: z.string().min(1).max(300),
-  targetCount: z.number().int().min(5).max(25).default(20),
+  documentTitle: z.string().min(1),
+  targetCount: z.number().int().min(1).default(20),
   chunks: z
     .array(
       z.object({
         pageNumber: z.number().int().min(1),
-        sectionHeader: z.string().max(400),
-        content: z.string().min(1).max(6000),
+        sectionHeader: z.string(),
+        content: z.string().min(1),
       })
     )
-    .min(1)
-    .max(40),
+    .min(1),
 });
 
 interface ResolvedKeyContext {
@@ -206,7 +200,7 @@ function verifyMutationOrigin(req: Request): boolean {
 async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '16mb' }));
+  app.use(express.json({ limit: '50mb' }));
 
   app.get('/api/health', (req: Request, res: Response) => {
     const hasServerDefault = Boolean(process.env.GEMINI_API_KEY?.trim());
