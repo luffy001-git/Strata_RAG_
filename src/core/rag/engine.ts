@@ -5,9 +5,9 @@ import type {
   StrategyConfig,
 } from '../../domain/schemas';
 import {
-  embedTextsBatched,
-  streamRerankAndGenerate,
-} from '../../infrastructure/api/geminiClient';
+  routeEmbedTexts,
+  routeRerankAndGenerate,
+} from '../../infrastructure/llm/routerService';
 import type { IRagRepository } from '../../infrastructure/db/repository';
 import { generateId } from '../ingestion/hash';
 import { estimateTokenCount } from './chunkers';
@@ -81,7 +81,13 @@ export async function executeRagQuery(params: ExecuteRagQueryParams): Promise<Re
   if (strategy.retrievalMode === 'dense' || strategy.retrievalMode === 'hybrid') {
     onStageChange?.('embedding');
     const embedStart = performance.now();
-    const embedRes = await embedTextsBatched([query], { batchSize: 1, concurrency: 1, signal });
+    const embedRes = await routeEmbedTexts([query], {
+      batchSize: 1,
+      concurrency: 1,
+      purpose: 'query',
+      corpusHasDocuments: documentIds.length > 0,
+      signal,
+    });
     queryEmbedding = embedRes.embeddings[0] ?? [];
     embeddingTokens = embedRes.totalTokens;
     embedMs = Math.round(performance.now() - embedStart);
@@ -149,11 +155,10 @@ export async function executeRagQuery(params: ExecuteRagQueryParams): Promise<Re
     return trace;
   }
 
-  // Stage 3 + 4 + 5: Unified single-SSE pipelined reranking (gemini-decision-1, 0 output tokens)
-  // overlapped concurrently with speculative grounded streaming (gemini-3.5-flash-lite).
+  // Stage 3 + 4 + 5: Split Role Routing across Gemini Native or OpenAI-compatible router
   onStageChange?.(strategy.useReranker ? 'reranking' : 'generating');
 
-  const pipelineResult = await streamRerankAndGenerate(
+  const pipelineResult = await routeRerankAndGenerate(
     {
       query,
       candidates: rawCandidates,
@@ -229,6 +234,11 @@ export async function executeRagQuery(params: ExecuteRagQueryParams): Promise<Re
       totalTokens,
       estimatedCostUsd: estimateCostUsd(embeddingTokens, promptTokens, completionTokens),
     },
+    routedProvider: pipelineResult.generationAttribution.providerName,
+    routedModel:
+      pipelineResult.generationAttribution.resolvedModel ??
+      pipelineResult.generationAttribution.modelId,
+    routedVia: pipelineResult.generationAttribution.routedVia ?? null,
     createdAt: new Date().toISOString(),
   };
 

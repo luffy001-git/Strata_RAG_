@@ -4,7 +4,7 @@ import type {
   Document,
   IngestionProgressEvent,
 } from '../../domain/schemas';
-import { embedTextsBatched } from '../../infrastructure/api/geminiClient';
+import { routeEmbedTexts } from '../../infrastructure/llm/routerService';
 import type { IRagRepository } from '../../infrastructure/db/repository';
 import { runChunker } from '../rag/chunkers';
 import { computeSha256Hex, generateId } from './hash';
@@ -140,9 +140,10 @@ export async function ingestDocumentPipeline(
     },
     chunkingStrategy === 'semantic'
       ? async (segmentTexts) => {
-          const res = await embedTextsBatched(segmentTexts, {
+          const res = await routeEmbedTexts(segmentTexts, {
             batchSize: 16,
             concurrency: 2,
+            purpose: 'index',
             signal,
           });
           return res.embeddings;
@@ -168,17 +169,20 @@ export async function ingestDocumentPipeline(
     throughputChunksPerSec: calcThroughput(draftChunks.length, elapsed()),
   });
 
-  const { embeddings } = await embedTextsBatched(
+  const existingDocs = await repository.listDocuments();
+  const { embeddings } = await routeEmbedTexts(
     draftChunks.map((c) => `${c.sectionHeader ? `[${c.sectionHeader}]\n` : ''}${c.content}`),
     {
       batchSize,
       concurrency: 2,
+      purpose: 'index',
+      corpusHasDocuments: existingDocs.length > 0,
       signal,
       onBatchComplete: (completedBatches, total) => {
         onProgress({
           stage: 'embedding',
           fileName: file.name,
-          message: `Generating Gemini embeddings (batch ${completedBatches}/${total})…`,
+          message: `Generating embeddings (batch ${completedBatches}/${total})…`,
           chunkCount: draftChunks.length,
           currentBatch: completedBatches,
           totalBatches: total,
@@ -259,6 +263,7 @@ export interface ReindexDocumentParams {
   chunkSize: number;
   chunkOverlap: number;
   semanticDropThreshold?: number;
+  allowEmbeddingRelock?: boolean;
   onProgress: (event: IngestionProgressEvent) => void;
   signal?: AbortSignal;
 }
@@ -273,6 +278,7 @@ export async function reindexDocumentPipeline(
     chunkSize,
     chunkOverlap,
     semanticDropThreshold = 0.72,
+    allowEmbeddingRelock = false,
     onProgress,
     signal,
   } = params;
@@ -300,9 +306,11 @@ export async function reindexDocumentPipeline(
     },
     chunkingStrategy === 'semantic'
       ? async (segmentTexts) => {
-          const res = await embedTextsBatched(segmentTexts, {
+          const res = await routeEmbedTexts(segmentTexts, {
             batchSize: 16,
             concurrency: 2,
+            purpose: 'index',
+            allowRelock: allowEmbeddingRelock,
             signal,
           });
           return res.embeddings;
@@ -324,11 +332,14 @@ export async function reindexDocumentPipeline(
     throughputChunksPerSec: 0,
   });
 
-  const { embeddings } = await embedTextsBatched(
+  const { embeddings } = await routeEmbedTexts(
     draftChunks.map((c) => `${c.sectionHeader ? `[${c.sectionHeader}]\n` : ''}${c.content}`),
     {
       batchSize,
       concurrency: 2,
+      purpose: 'index',
+      allowRelock: allowEmbeddingRelock,
+      corpusHasDocuments: !allowEmbeddingRelock,
       signal,
       onBatchComplete: (completedBatches, total) => {
         onProgress({

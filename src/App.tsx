@@ -8,14 +8,23 @@ import {
   Moon,
   SearchCode,
   Sun,
+  Waypoints,
   X,
 } from 'lucide-react';
 import { ApiKeyModal } from './components/modals/ApiKeyModal';
 import { DatabaseArchitectureView } from './components/workspaces/DatabaseArchitectureView';
 import { CorpusInspector } from './components/workspaces/CorpusInspector';
 import { EvalLab } from './components/workspaces/EvalLab';
+import { ModelRouterWorkspace } from './components/workspaces/ModelRouterWorkspace';
 import { QueryWorkbench } from './components/workspaces/QueryWorkbench';
 import { getApiKeyStatus, type ApiKeyStatus } from './infrastructure/api/geminiClient';
+import {
+  getProfileById,
+  loadRouterConfig,
+  saveRouterConfig,
+  subscribeRouterConfig,
+} from './infrastructure/llm/routerService';
+import type { MultiProviderRouterConfig } from './infrastructure/llm/types';
 import {
   DEFAULT_STRATEGY_CONFIG,
   type CorpusStats,
@@ -28,7 +37,7 @@ import {
 } from './domain/schemas';
 import { getRagRepository } from './infrastructure/db/factory';
 
-type WorkspaceId = 'query' | 'corpus' | 'eval' | 'database';
+type WorkspaceId = 'query' | 'corpus' | 'eval' | 'router' | 'database';
 
 const NAV_ITEMS: Array<{
   id: WorkspaceId;
@@ -39,6 +48,7 @@ const NAV_ITEMS: Array<{
   { id: 'query', label: 'Query & Trace', breadcrumb: 'Query & Trace Workbench', icon: SearchCode },
   { id: 'corpus', label: 'Corpus & Chunks', breadcrumb: 'Corpus & Chunk Inspector', icon: FileStack },
   { id: 'eval', label: 'Eval Lab', breadcrumb: 'Eval Lab & A/B Benchmarks', icon: FlaskConical },
+  { id: 'router', label: 'Model Router', breadcrumb: 'Multi-Provider Model Router', icon: Waypoints },
   { id: 'database', label: 'Database & Schema', breadcrumb: 'Database & System Architecture', icon: Database },
 ];
 
@@ -80,6 +90,18 @@ export default function App() {
     customKeyHint: null,
     updatedAt: null,
   });
+  const [routerConfig, setRouterConfig] = useState<MultiProviderRouterConfig>(() =>
+    loadRouterConfig()
+  );
+
+  useEffect(() => {
+    return subscribeRouterConfig((next) => setRouterConfig(next));
+  }, []);
+
+  const handleRouterConfigChange = useCallback((next: MultiProviderRouterConfig) => {
+    const saved = saveRouterConfig(next);
+    setRouterConfig(saved);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -134,6 +156,11 @@ export default function App() {
   }, [refreshAllState]);
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeWorkspace) ?? NAV_ITEMS[0];
+  const activeGenProfile = getProfileById(routerConfig, routerConfig.routing.generation.providerId);
+  const activeRouteLabel =
+    activeGenProfile.kind === 'gemini_native'
+      ? `Gemini · ${routerConfig.routing.generation.modelId}`
+      : `${activeGenProfile.name.split(' ')[0]} · ${routerConfig.routing.generation.modelId}`;
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-white text-zinc-950 dark:bg-[#09090B] dark:text-[#FAFAFA]">
@@ -261,6 +288,21 @@ export default function App() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
+            {/* Active Multi-Provider Route Quick Jump */}
+            <button
+              type="button"
+              onClick={() => setActiveWorkspace('router')}
+              title={`Active Answer Generation Route: ${activeGenProfile.name} -> ${routerConfig.routing.generation.modelId}`}
+              className={`hidden items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] whitespace-nowrap transition-colors sm:inline-flex ${
+                activeGenProfile.kind === 'openai_compatible'
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:border-emerald-500/70 dark:text-emerald-300'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:border-zinc-600'
+              }`}
+            >
+              <Waypoints className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="max-w-[180px] truncate">{activeRouteLabel}</span>
+            </button>
+
             {/* In-App Gemini API Key Manager Button */}
             <button
               type="button"
@@ -359,12 +401,24 @@ export default function App() {
               dbStatus={dbStatus}
               onEvalStateChanged={refreshAllState}
             />
+          ) : activeWorkspace === 'router' ? (
+            <ModelRouterWorkspace
+              config={routerConfig}
+              onConfigChange={handleRouterConfigChange}
+              documents={documents}
+              repository={repository}
+              onCorpusChanged={refreshAllState}
+              geminiKeyStatus={apiKeyStatus}
+              onOpenGeminiKeyModal={() => setApiKeyModalOpen(true)}
+            />
           ) : (
             <DatabaseArchitectureView
               dbStatus={dbStatus}
               stats={stats}
               apiKeyStatus={apiKeyStatus}
+              routerConfig={routerConfig}
               onOpenApiKeyModal={() => setApiKeyModalOpen(true)}
+              onOpenRouter={() => setActiveWorkspace('router')}
               onRefresh={refreshAllState}
             />
           )}

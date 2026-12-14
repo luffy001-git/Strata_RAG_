@@ -33,7 +33,7 @@ import {
   type RetrievalMode,
   type StrategyConfig,
 } from '../../domain/schemas';
-import { generateDraftEvalDataset } from '../../infrastructure/api/geminiClient';
+import { routeGenerateDraftEvalDataset } from '../../infrastructure/llm/routerService';
 import type { IRagRepository } from '../../infrastructure/db/repository';
 
 interface EvalLabProps {
@@ -253,7 +253,7 @@ export function EvalLab({
 
     try {
       const chunks = await repository.listChunksByDocument(targetDoc.id);
-      const draftCases = await generateDraftEvalDataset({
+      const draftCases = await routeGenerateDraftEvalDataset({
         documentTitle: targetDoc.title,
         targetCount: 20,
         chunks: chunks.map((c) => ({

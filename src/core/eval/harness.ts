@@ -5,7 +5,7 @@ import type {
   EvalRun,
   StrategyConfig,
 } from '../../domain/schemas';
-import { judgeGroundedAnswer } from '../../infrastructure/api/geminiClient';
+import { routeJudgeGroundedAnswer } from '../../infrastructure/llm/routerService';
 import type { IRagRepository } from '../../infrastructure/db/repository';
 import { generateId } from '../ingestion/hash';
 import { reindexDocumentPipeline } from '../ingestion/pipeline';
@@ -157,7 +157,7 @@ export async function runEvaluationSuite(
           judgeRationale = `False abstention: ${trace.abstentionReason ?? 'Confidence below threshold.'}`;
         }
       } else {
-        const verdict = await judgeGroundedAnswer(
+        const verdict = await routeJudgeGroundedAnswer(
           {
             question: evalCase.question,
             expectedAnswer: evalCase.expected_answer,

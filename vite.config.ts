@@ -39,6 +39,14 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Seamless local dev proxy for FreeLLMAPI / local OpenAI-compatible routers (avoids CORS/mixed-content)
+      proxy: {
+        '/router-proxy': {
+          target: process.env.VITE_LOCAL_ROUTER_TARGET || 'http://127.0.0.1:3001',
+          changeOrigin: true,
+          rewrite: (reqPath: string) => reqPath.replace(/^\/router-proxy/, ''),
+        },
+      },
     },
   };
 });

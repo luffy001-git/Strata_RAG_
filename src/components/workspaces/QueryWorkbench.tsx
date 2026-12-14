@@ -725,6 +725,22 @@ export function QueryWorkbench({
                     <span>Top-{activeTrace.strategy.topK}</span>
                     <span aria-hidden="true">·</span>
                     <span>{activeTrace.strategy.useReranker ? 'Reranked' : 'No Rerank'}</span>
+                    {activeTrace.routedModel && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-zinc-700 dark:text-zinc-300">
+                          {activeTrace.routedModel}
+                        </span>
+                      </>
+                    )}
+                    {activeTrace.routedVia && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-emerald-600 dark:text-emerald-400">
+                          via {activeTrace.routedVia}
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span>{new Date(activeTrace.createdAt).toLocaleTimeString()}</span>
                   </div>

@@ -471,6 +471,122 @@ async function bootstrap() {
   });
 
   if (!IS_PROD) {
+    const ALLOWED_ROUTER_PROXY_PATHS = new Set([
+      '/v1/models',
+      '/v1/chat/completions',
+      '/v1/embeddings',
+    ]);
+    const rawTarget = (process.env.VITE_LOCAL_ROUTER_TARGET || 'http://127.0.0.1:3001').replace(/\/+$/, '');
+    let safeLocalTarget: string | null = null;
+    try {
+      const parsedTarget = new URL(rawTarget);
+      if (
+        (parsedTarget.protocol === 'http:' || parsedTarget.protocol === 'https:') &&
+        (parsedTarget.hostname === '127.0.0.1' ||
+          parsedTarget.hostname === 'localhost' ||
+          parsedTarget.hostname === '[::1]')
+      ) {
+        safeLocalTarget = parsedTarget.origin;
+      }
+    } catch {
+      safeLocalTarget = null;
+    }
+
+    app.use('/router-proxy', async (req: Request, res: Response) => {
+      if (!safeLocalTarget) {
+        res.status(400).json({
+          error: 'VITE_LOCAL_ROUTER_TARGET must be a localhost/127.0.0.1 URL.',
+        });
+        return;
+      }
+
+      const subPath = req.path;
+      if (!ALLOWED_ROUTER_PROXY_PATHS.has(subPath)) {
+        res.status(403).json({
+          error: `Path "${subPath}" is not an allowed OpenAI-compatible router endpoint.`,
+        });
+        return;
+      }
+
+      if (req.method !== 'GET' && req.method !== 'POST') {
+        res.status(405).json({ error: 'Only GET and POST are supported on /router-proxy.' });
+        return;
+      }
+
+      const controller = new AbortController();
+      res.on('close', () => {
+        if (!res.writableEnded) controller.abort();
+      });
+
+      const upstreamHeaders: Record<string, string> = {};
+      const authHeader = req.header('authorization');
+      if (authHeader) upstreamHeaders['Authorization'] = authHeader;
+      const contentType = req.header('content-type');
+      if (contentType) upstreamHeaders['Content-Type'] = contentType;
+      const acceptHeader = req.header('accept');
+      if (acceptHeader) upstreamHeaders['Accept'] = acceptHeader;
+
+      // Forward safe custom x-* headers (excluding internal host/proxy headers)
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (
+          k.startsWith('x-') &&
+          !k.startsWith('x-forwarded-') &&
+          k !== 'x-real-ip' &&
+          k !== 'x-requested-with' &&
+          typeof v === 'string'
+        ) {
+          upstreamHeaders[k] = v;
+        }
+      }
+
+      try {
+        const upstreamRes = await fetch(`${safeLocalTarget}${subPath}`, {
+          method: req.method,
+          headers: upstreamHeaders,
+          body: req.method === 'POST' ? JSON.stringify(req.body ?? {}) : undefined,
+          signal: controller.signal,
+        });
+
+        res.status(upstreamRes.status);
+        const upstreamContentType = upstreamRes.headers.get('content-type');
+        if (upstreamContentType) res.setHeader('Content-Type', upstreamContentType);
+        const routedVia =
+          upstreamRes.headers.get('x-routed-via') ||
+          upstreamRes.headers.get('x-provider') ||
+          upstreamRes.headers.get('x-upstream-provider');
+        if (routedVia) {
+          res.setHeader('X-Routed-Via', routedVia);
+          res.setHeader('Access-Control-Expose-Headers', 'X-Routed-Via');
+        }
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+
+        if (!upstreamRes.body) {
+          res.end();
+          return;
+        }
+
+        const reader = upstreamRes.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!res.writableEnded) {
+            res.write(Buffer.from(value));
+          }
+        }
+        if (!res.writableEnded) res.end();
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        const msg = err instanceof Error ? err.message : 'Upstream local router unreachable.';
+        if (!res.headersSent) {
+          res.status(502).json({
+            error: `Local router proxy (${safeLocalTarget}${subPath}) failed: ${msg}`,
+          });
+        } else if (!res.writableEnded) {
+          res.end();
+        }
+      }
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },

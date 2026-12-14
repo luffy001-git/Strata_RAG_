@@ -134,6 +134,9 @@ export const RetrievalTraceSchema = z.object({
   retrievedChunks: z.array(RetrievedChunkSchema),
   latencies: StageLatenciesSchema,
   usage: TokenUsageSchema,
+  routedProvider: z.string().nullable().optional(),
+  routedModel: z.string().nullable().optional(),
+  routedVia: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 export type RetrievalTrace = z.infer<typeof RetrievalTraceSchema>;
